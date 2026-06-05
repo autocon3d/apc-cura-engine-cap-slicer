@@ -1,0 +1,29 @@
+{
+  "metadata": {
+    "definition_version": 2
+  },
+  "settings": {
+    "layer_height": 50.8,
+    "wall_line_width_0": 101.6,
+    "wall_line_width_x": 101.6,
+    "wall_line_count": 1,
+    "top_layers": 0,
+    "bottom_layers": 0,
+    "fill_sparse_density": 0,
+    "skirt_line_count": 0,
+    "adhesion_type": "none",
+    "retraction_enable": false,
+    "cool_fan_enabled": false,
+    "material_print_temperature": 0,
+    "material_bed_temperature": 0,
+    "machine_heated_bed": false,
+    "machine_gcode_flavor": "RepRap",
+    "machine_start_gcode": "; --- BARE SPACEPATH TCP VECTOR DATA START ---",
+    "machine_end_gcode": "; --- END OF TRAJECTORY MATRIX ---",
+    "speed_print": 50.0,
+    "speed_travel": 50.0,
+    "speed_wall": 50.0,
+    "speed_wall_0": 50.0,
+    "speed_wall_x": 50.0
+  }
+}

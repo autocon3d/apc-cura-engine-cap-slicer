@@ -1,0 +1,36 @@
+# -----------------------------------------------------------------------------
+# AI EXCLUSION LIST (.aiexclude)
+# -----------------------------------------------------------------------------
+
+# 1. Security & Secrets (CRITICAL)
+.env
+.env.*
+*.pem
+*.key
+secrets.json
+credentials.json
+service-account*.json
+
+# 2. Terraform State & Cache
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+
+# 3. Spring Boot / Java Build Artifacts
+target/
+build/
+*.class
+*.jar
+*.war
+
+# 4. Vue.js / Node Build & Dependencies
+node_modules/
+dist/
+coverage/
+
+# 5. IDE & OS Configuration
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

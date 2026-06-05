@@ -33,6 +33,7 @@ class CuraEngineConan(ConanFile):
         "enable_plugins": [True, False],
         "enable_remote_plugins": [True, False],
         "with_cura_resources": [True, False],
+        "apc_build_executable": [True, False],
     }
     default_options = {
         "enable_arcus": True,
@@ -41,6 +42,7 @@ class CuraEngineConan(ConanFile):
         "enable_plugins": True,
         "enable_remote_plugins": False,
         "with_cura_resources": False,
+        "apc_build_executable": True,
     }
 
     @property
@@ -110,7 +112,7 @@ class CuraEngineConan(ConanFile):
                     f"{self.ref} requires C++{self._min_cppstd}, which your compiler does not support.")
 
     def build_requirements(self):
-        self.test_requires("standardprojectsettings/[>=0.2.0]")
+        self.tool_requires("standardprojectsettings/[>=0.2.0]")
         if not self.conf.get("tools.build:skip_test", False, check_type=bool):
             self.test_requires("gtest/1.14.0")
         if self.options.enable_benchmarks:
@@ -214,24 +216,31 @@ class CuraEngineConan(ConanFile):
 
     def deploy(self):
         copy(self, "CuraEngine*", src=os.path.join(self.package_folder, "bin"), dst=self.deploy_folder)
+        copy(self, "apc-cura-slicer*", src=os.path.join(self.package_folder, "bin"), dst=self.deploy_folder)
 
     def package(self):
         match self.settings.os:
             case "Windows":
                 ext = ".exe"
+                slicer_ext = ".dll"
             case "Emscripten":
                 ext = ".js"
+                slicer_ext = ".js"
             case other:
                 ext = ""
-        copy(self, f"CuraEngine{ext}", src=self.build_folder, dst=os.path.join(self.package_folder, "bin"))
+                slicer_ext = ".so"
+        if self.options.apc_build_executable:
+            copy(self, f"CuraEngine{ext}", src=self.build_folder, dst=os.path.join(self.package_folder, "bin"))
+        copy(self, f"apc-cura-slicer{slicer_ext}", src=self.build_folder, dst=os.path.join(self.package_folder, "bin"))
         copy(self, f"*.d.ts", src=self.build_folder, dst=os.path.join(self.package_folder, "bin"))
         copy(self, f"_CuraEngine.*", src=self.build_folder, dst=os.path.join(self.package_folder, "lib"))
         copy(self, "LICENSE*", src=self.source_folder, dst=os.path.join(self.package_folder, "license"))
 
     def package_info(self):
         ext = ".exe" if self.settings.os == "Windows" else ""
-        self.conf_info.define_path("user.curaengine:curaengine",
-                                   os.path.join(self.package_folder, "bin", f"CuraEngine{ext}"))
+        if self.options.apc_build_executable:
+            self.conf_info.define_path("user.curaengine:curaengine",
+                                       os.path.join(self.package_folder, "bin", f"CuraEngine{ext}"))
 
         if self.settings.os == "Emscripten":
             self.python_requires["npmpackage"].module.conf_package_json(self)

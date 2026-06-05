@@ -408,7 +408,12 @@ InsetOrderOptimizer::value_type InsetOrderOptimizer::getRegionOrder(const std::v
         invariant_outer_parents.emplace(extrusion_line);
     }
 
-    const std::vector<const ExtrusionLine*> outer_walls = extrusion_lines | ranges::views::filter(&ExtrusionLine::is_outer_wall) | ranges::views::addressof | ranges::to_vector;
+    // const std::vector<const ExtrusionLine*> outer_walls = extrusion_lines | ranges::views::filter(&ExtrusionLine::is_outer_wall) | ranges::views::addressof | ranges::to_vector;
+    const std::vector<const ExtrusionLine*> outer_walls =
+       ranges::views::all(extrusion_lines)
+       | ranges::views::filter([](const ExtrusionLine& line) { return line.is_outer_wall(); })
+       | ranges::views::addressof
+       | ranges::to_vector;
 
     // find for each line the closest outer line, and store this in closest_outer_wall_line
     std::unordered_map<const ExtrusionLine*, const ExtrusionLine*> closest_outer_wall_line;

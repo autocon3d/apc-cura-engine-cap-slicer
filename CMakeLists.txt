@@ -18,6 +18,7 @@ option(ENABLE_MORE_COMPILER_OPTIMIZATION_FLAGS "Enable more optimization flags" 
 option(USE_SYSTEM_LIBS "Use the system libraries if available" OFF)
 option(OLDER_APPLE_CLANG "Apple Clang <= 13 used" OFF)
 option(ENABLE_THREADING "Enable threading support" ON)
+option(APC_BUILD_EXECUTABLE "Build the CuraEngine executable" ON)
 
 if (${ENABLE_ARCUS} OR ${ENABLE_PLUGINS})
     find_package(protobuf REQUIRED)
@@ -301,27 +302,42 @@ target_compile_definitions(_CuraEngine PRIVATE
         SENTRY_ENVIRONMENT=\"${SENTRY_ENVIRONMENT}\"
 )
 
-if (NOT WIN32)
-    add_executable(CuraEngine src/main.cpp) # Then compile main.cpp as separate executable, and link the library to it.
-else ()
-    message(STATUS "Using windres")
-    set(RES_FILES "CuraEngine.rc")
-    ENABLE_LANGUAGE(RC)
-    if (NOT MSVC)
-        SET(CMAKE_RC_COMPILER_INIT windres)
-        SET(CMAKE_RC_COMPILE_OBJECT
-                "<CMAKE_RC_COMPILER> <FLAGS> -O coff <DEFINES> -i <SOURCE> -o <OBJECT>"
-        )
-    endif ()
-    add_executable(CuraEngine src/main.cpp ${RES_FILES}) # ..., but don't forget the glitter!
-    if (ENABLE_SENTRY)
-        set_target_properties(CuraEngine PROPERTIES LINK_FLAGS "/DEBUG:FULL")
-    endif ()
-endif (NOT WIN32)
+add_library(apc-cura-slicer SHARED src/apc_slicer.cpp)
+target_link_libraries(apc-cura-slicer PRIVATE _CuraEngine)
 
-if (ENABLE_THREADING)
-    use_threads(CuraEngine)
-endif ()
+if (APC_BUILD_EXECUTABLE)
+    if (NOT WIN32)
+        add_executable(CuraEngine src/main.cpp) # Then compile main.cpp as separate executable, and link the library to it.
+    else ()
+        message(STATUS "Using windres")
+        set(RES_FILES "CuraEngine.rc")
+        ENABLE_LANGUAGE(RC)
+        if (NOT MSVC)
+            SET(CMAKE_RC_COMPILER_INIT windres)
+            SET(CMAKE_RC_COMPILE_OBJECT
+                    "<CMAKE_RC_COMPILER> <FLAGS> -O coff <DEFINES> -i <SOURCE> -o <OBJECT>"
+            )
+        endif ()
+        add_executable(CuraEngine src/main.cpp ${RES_FILES}) # ..., but don't forget the glitter!
+        if (ENABLE_SENTRY)
+            set_target_properties(CuraEngine PROPERTIES LINK_FLAGS "/DEBUG:FULL")
+        endif ()
+    endif (NOT WIN32)
+
+    if (ENABLE_THREADING)
+        use_threads(CuraEngine)
+    endif ()
+
+    target_link_libraries(CuraEngine PRIVATE
+            _CuraEngine
+            $<$<TARGET_EXISTS:sentry::sentry>:sentry::sentry>
+    )
+    target_compile_definitions(CuraEngine PRIVATE
+            $<$<BOOL:${ENABLE_SENTRY}>:SENTRY_URL=\"${SENTRY_URL}\">
+            SENTRY_ENVIRONMENT=\"${SENTRY_ENVIRONMENT}\"
+            VERSION=\"${CURA_ENGINE_VERSION}\"
+    )
+endif()
 
 if (EMSCRIPTEN)
     message(STATUS "Building for Emscripten")
@@ -348,16 +364,6 @@ if (EMSCRIPTEN)
             "SHELL:--emit-tsd CuraEngine.d.ts"
     )
 endif ()
-
-target_link_libraries(CuraEngine PRIVATE
-        _CuraEngine
-        $<$<TARGET_EXISTS:sentry::sentry>:sentry::sentry>
-)
-target_compile_definitions(CuraEngine PRIVATE
-        $<$<BOOL:${ENABLE_SENTRY}>:SENTRY_URL=\"${SENTRY_URL}\">
-        SENTRY_ENVIRONMENT=\"${SENTRY_ENVIRONMENT}\"
-        VERSION=\"${CURA_ENGINE_VERSION}\"
-)
 
 # Compiling the test environment.
 if (ENABLE_TESTING OR ENABLE_BENCHMARKS)
